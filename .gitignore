@@ -5,3 +5,4 @@ docs/build/
 *.vt?
 *.png
 *.h5
+*.cov
