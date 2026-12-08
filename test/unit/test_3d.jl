@@ -97,15 +97,9 @@ function assert_rectilinear_metrics_3d(mesh, domain, Δx, Δy, Δz)
     @test all(fm[2].inverse[idx][3, 3] ≈ ζz for idx in j₊½_domain)
     @test all(fm[3].inverse[idx][3, 3] ≈ ζz for idx in k₊½_domain)
 
-    @test all(fm[1].conserved[idx][1, 1] ≈ ξ̂x for idx in i₊½_domain)
-    @test all(fm[2].conserved[idx][1, 1] ≈ ξ̂x for idx in j₊½_domain)
-    @test all(fm[3].conserved[idx][1, 1] ≈ ξ̂x for idx in k₊½_domain)
-    @test all(fm[1].conserved[idx][2, 2] ≈ η̂y for idx in i₊½_domain)
-    @test all(fm[2].conserved[idx][2, 2] ≈ η̂y for idx in j₊½_domain)
-    @test all(fm[3].conserved[idx][2, 2] ≈ η̂y for idx in k₊½_domain)
-    @test all(fm[1].conserved[idx][3, 3] ≈ ζ̂z for idx in i₊½_domain)
-    @test all(fm[2].conserved[idx][3, 3] ≈ ζ̂z for idx in j₊½_domain)
-    return @test all(fm[3].conserved[idx][3, 3] ≈ ζ̂z for idx in k₊½_domain)
+    @test all(fm[1].conserved[idx] ≈ SVector(ξ̂x, 0.0, 0.0) for idx in i₊½_domain)
+    @test all(fm[2].conserved[idx] ≈ SVector(0.0, η̂y, 0.0) for idx in j₊½_domain)
+    return @test all(fm[3].conserved[idx] ≈ SVector(0.0, 0.0, ζ̂z) for idx in k₊½_domain)
 end
 
 @testset "3D Rectangular Mesh Metrics, Conserved Metrics, GCL" begin

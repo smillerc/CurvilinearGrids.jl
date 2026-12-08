@@ -23,7 +23,7 @@ function _gcl_unified_face_metrics(em, domain::CartesianIndices{1})
 
     cξ = _conserved_face_axis(em[ξ])
     sample = cξ[first(domain)]
-    T = typeof(sample[ξ, x])
+    T = typeof(sample[x])
     I₁ = similar(cξ, T)
     fill!(I₁, zero(T))
 
@@ -34,7 +34,7 @@ function _gcl_unified_face_metrics(em, domain::CartesianIndices{1})
         metric_ξ = cξ[idx]
         metric_ξ_prev = cξ[idx_ξ_prev]
 
-        I₁[idx] = metric_ξ[ξ, x] - metric_ξ_prev[ξ, x]
+        I₁[idx] = metric_ξ[x] - metric_ξ_prev[x]
     end
 
     return I₁
@@ -49,7 +49,7 @@ function _gcl_unified_face_metrics(em, domain::CartesianIndices{2})
     cξ = _conserved_face_axis(em[ξ])
     cη = _conserved_face_axis(em[η])
     sample = cξ[first(domain)]
-    T = typeof(sample[ξ, x])
+    T = typeof(sample[x])
     I₁ = similar(cξ, T)
     I₂ = similar(cξ, T)
     fill!(I₁, zero(T))
@@ -66,9 +66,9 @@ function _gcl_unified_face_metrics(em, domain::CartesianIndices{2})
         metric_η_prev = cη[idx_η_prev]
 
         I₁[idx] =
-            (metric_ξ[ξ, x] - metric_ξ_prev[ξ, x]) + (metric_η[η, x] - metric_η_prev[η, x])
+            (metric_ξ[x] - metric_ξ_prev[x]) + (metric_η[x] - metric_η_prev[x])
         I₂[idx] =
-            (metric_ξ[ξ, y] - metric_ξ_prev[ξ, y]) + (metric_η[η, y] - metric_η_prev[η, y])
+            (metric_ξ[y] - metric_ξ_prev[y]) + (metric_η[y] - metric_η_prev[y])
     end
 
     return I₁, I₂
@@ -83,7 +83,7 @@ function _gcl_unified_face_metrics(em, domain::CartesianIndices{3})
     ζ_edge = _conserved_face_axis(em[ζ])
     sample = ξ_edge[first(domain)]
 
-    T = typeof(sample[ξ, x])
+    T = typeof(sample[x])
 
     I₁ = similar(ξ_edge, T)
     I₂ = similar(ξ_edge, T)
@@ -97,19 +97,19 @@ function _gcl_unified_face_metrics(em, domain::CartesianIndices{3})
         i, j, k = idx.I
 
         I₁[idx] = (
-            (ξ_edge[i, j, k][ξ, x] - ξ_edge[i - 1, j, k][ξ, x]) +
-                (η_edge[i, j, k][η, x] - η_edge[i, j - 1, k][η, x]) +
-                (ζ_edge[i, j, k][ζ, x] - ζ_edge[i, j, k - 1][ζ, x])
+            (ξ_edge[i, j, k][x] - ξ_edge[i - 1, j, k][x]) +
+                (η_edge[i, j, k][x] - η_edge[i, j - 1, k][x]) +
+                (ζ_edge[i, j, k][x] - ζ_edge[i, j, k - 1][x])
         )
         I₂[idx] = (
-            (ξ_edge[i, j, k][ξ, y] - ξ_edge[i - 1, j, k][ξ, y]) +
-                (η_edge[i, j, k][η, y] - η_edge[i, j - 1, k][η, y]) +
-                (ζ_edge[i, j, k][ζ, y] - ζ_edge[i, j, k - 1][ζ, y])
+            (ξ_edge[i, j, k][y] - ξ_edge[i - 1, j, k][y]) +
+                (η_edge[i, j, k][y] - η_edge[i, j - 1, k][y]) +
+                (ζ_edge[i, j, k][y] - ζ_edge[i, j, k - 1][y])
         )
         I₃[idx] = (
-            (ξ_edge[i, j, k][ξ, z] - ξ_edge[i - 1, j, k][ξ, z]) +
-                (η_edge[i, j, k][η, z] - η_edge[i, j - 1, k][η, z]) +
-                (ζ_edge[i, j, k][ζ, z] - ζ_edge[i, j, k - 1][ζ, z])
+            (ξ_edge[i, j, k][z] - ξ_edge[i - 1, j, k][z]) +
+                (η_edge[i, j, k][z] - η_edge[i, j - 1, k][z]) +
+                (ζ_edge[i, j, k][z] - ζ_edge[i, j, k - 1][z])
         )
     end
 

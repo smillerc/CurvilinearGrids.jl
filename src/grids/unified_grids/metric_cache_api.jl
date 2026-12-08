@@ -109,8 +109,8 @@ end
     face_metrics(grid::AbstractMappedOrDiscreteGrid; refresh=false)
 
 Access face metric cache data.
-The conserved rows in this payload use the computational chart. Use
-`physical_conserved_face_metrics` for the rows that define physical vector areas.
+The conserved vectors in this payload use the computational chart. Use
+`physical_conserved_face_metrics` for vectors that define physical areas.
 
 # Arguments
   - `grid`: Target mapped/discrete grid.
@@ -135,8 +135,8 @@ end
 """
     physical_conserved_face_metrics(grid)
 
-Borrow the active conserved face rows that define physical vector areas.
-Multiply each row by `conservation_face_metric_component_scale` at that
+Borrow the conserved face vectors that define physical areas.
+Multiply each vector by `conservation_face_metric_component_scale` at that
 face to get its vector area in the grid's native basis. This accessor
 refreshes a stale face cache.
 """

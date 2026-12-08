@@ -14,7 +14,7 @@ Solver-facing face geometry for mapped or discrete grids.
 # Fields
   - `coordinate`: Native physical coordinate of the face center.
   - `metric_vector`: Outward-oriented active conserved face metric vector in the
-    grid's physical basis. This is the active row from
+    grid's physical basis. This is the vector from
     `physical_conserved_face_metrics(grid)[axis]` with the native component
     scales and outward sign applied.
   - `area`: Magnitude of `metric_vector`.
@@ -398,9 +398,8 @@ end
     axis, side = _face_loc_axis_side(Val(N), loc)
     face_idx = _face_flux_cache_index(idx, axis, side)
     q = face_coordinate(grid, idx, loc)
-    Ghat = physical_conserved_face_metrics(grid)[axis][face_idx...].jacobian_matrix
-    T = promote_type(eltype(q), eltype(Ghat))
-    metric_row = SVector{N, T}(ntuple(j -> Ghat[axis, j], N))
+    metric_row = physical_conserved_face_metrics(grid)[axis][face_idx...]
+    T = promote_type(eltype(q), eltype(metric_row))
     qvec = SVector{N, T}(q)
     component_scale = conservation_face_metric_component_scale(
         coordinate_system(grid), basis_trait(grid), qvec

@@ -89,6 +89,7 @@ Return the scheme requested when the mapped grid's conserved face metrics were
 constructed.
 """
 conserved_metric_scheme(grid::MappedGrid) = grid.conserved_metric_scheme
+conserved_metric_scheme(grid::DiscreteGrid) = grid.conserved_metric_scheme
 
 """
     cartesian_position(coordinate_system, q)

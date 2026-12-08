@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.15.0 - 2026-12-08
+
+- Build Cartesian 2D and 3D conserved face vectors from shared corner and edge potentials. Retain the explicit 3D AD Thomas-Lombard selector and weighted-coordinate formulas.
+- Store one `SVector` per conserved face. Keep full forward and inverse matrices, and write conserved VTK fields as vectors.
+- Preserve the selected conserved metric scheme when localizing a `MappedGrid`.
+
 ## v0.14.0 - 2026-11-23
 
 - Add `OrthogonalMapping`, axis-vector `DiscreteGrid` constructors, and `orthogonal_geometry(grid)` for solver dispatch.

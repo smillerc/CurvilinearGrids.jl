@@ -171,23 +171,6 @@ end
         )
     end
 
-    function max_active_row_difference(reference, prototype)
-        reference_face_metrics = face_metrics(reference)
-        prototype_face_metrics = face_metrics(prototype)
-        domain = reference.iterators.cell.domain
-        max_error = 0.0
-        for axis in 1:3, I in domain, component in 1:3
-            reference_value = reference_face_metrics[axis].conserved[I].jacobian_matrix[
-                axis, component,
-            ]
-            prototype_value = prototype_face_metrics[axis].conserved[I].jacobian_matrix[
-                axis, component,
-            ]
-            max_error = max(max_error, abs(reference_value - prototype_value))
-        end
-        return max_error
-    end
-
     function warped_mapping()
         function x(t, i, j, k, p)
             @unpack Ax, Ay, Az, n, Δx0, Δy0, Δz0, xmin = p
@@ -304,8 +287,8 @@ end
                     conserved_metric_scheme = ADThomasLombardMetric(),
                 )
 
+                @test max_gcl_residual(reference) < 1.0e-12
                 @test max_gcl_residual(ad_tl) < 1.0e-12
-                @test max_active_row_difference(reference, ad_tl) < 1.0e-12
             end
         end
     end
@@ -469,15 +452,11 @@ end
 
     fm = face_metrics(mesh)
     for (axis, dom) in ((1, i₊½_domain), (2, j₊½_domain), (3, k₊½_domain))
-        cons = fm[axis].conserved[dom]
-        @test all([m[1, 1] for m in cons] .≈ 0.000625)
-        @test all([m[1, 2] for m in cons] .≈ 0.0)
-        @test all([m[1, 3] for m in cons] .≈ 0.0)
-        @test all([m[2, 1] for m in cons] .≈ 0.0)
-        @test all([m[2, 2] for m in cons] .≈ 0.00125)
-        @test all([m[2, 3] for m in cons] .≈ 0.0)
-        @test all([m[3, 1] for m in cons] .≈ 0.0)
-        @test all([m[3, 2] for m in cons] .≈ 0.0)
-        @test all([m[3, 3] for m in cons] .≈ 0.00125)
+        expected = SVector(
+            axis == 1 ? 0.000625 : 0.0,
+            axis == 2 ? 0.00125 : 0.0,
+            axis == 3 ? 0.00125 : 0.0
+        )
+        @test all(m ≈ expected for m in fm[axis].conserved[dom])
     end
 end

@@ -68,7 +68,7 @@ rhs = -(F_hi - F_lo) / V
 Raw face metric storage is useful for low-level algorithms and diagnostics:
 
 ```julia
-Ghat = face_metrics(grid)[axis].conserved[I].jacobian_matrix
+S = face_metrics(grid)[axis].conserved[I]
 ```
 
 But solvers also need:

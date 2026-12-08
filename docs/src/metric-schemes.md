@@ -30,9 +30,9 @@ Finite-volume solvers usually need the conserved inverse metric
 \hat{G}_{\alpha i} = J G_{\alpha i}.
 ```
 
-On a face normal to computational axis `alpha`, the active row
-`\hat{G}_{\alpha,:}` is the conservative face metric vector before
-coordinate-system measure factors are applied.
+On a face normal to computational axis `alpha`, the cache stores only the
+conservative vector `S^alpha`. Its components are in the physical basis of the
+grid. Coordinate-system measure factors are applied by `face_flux_geometry`.
 
 ## Geometric Conservation Law
 
@@ -87,10 +87,10 @@ The available selectors are:
 
 | Scheme | What it changes | Best use |
 |---|---|---|
-| `EndpointAverageReconstruction()` | Reconstructs face quantities from endpoint averages. | Debugging, low-complexity comparisons, very smooth simple grids. |
-| `GradientCorrectedReconstruction()` | Uses endpoint values and first-derivative corrections. | Intermediate accuracy checks and sensitivity studies. |
-| `CurvatureCorrectedReconstruction()` | Uses endpoint values plus first- and second-derivative corrections. | Default recommendation for mapped and discrete grids unless there is a specific reason to choose otherwise. |
-| `ADThomasLombardMetric()` | In 3D on CPU, uses AD-evaluated Thomas-Lombard metric potentials to assemble conserved face metric rows. In 1D/2D it falls back to the direct metric form with a warning. | Analytic 3D `MappedGrid` cases where the map is known and high-quality face metrics are needed. |
+| `EndpointAverageReconstruction()` | Averages endpoint values in each transverse direction. | Comparison and debugging. |
+| `GradientCorrectedReconstruction()` | Uses endpoint values and first derivatives in each transverse direction. | Intermediate accuracy checks. |
+| `CurvatureCorrectedReconstruction()` | Uses endpoint values plus first and second derivatives in each transverse direction. | Cartesian default for mapped and discrete grids. |
+| `ADThomasLombardMetric()` | Keeps the explicit 3D CPU Thomas-Lombard assembly. In 1D/2D it selects the default form with a warning. | Comparison with the shared-potential path on analytic 3D maps. |
 
 The `diff_backend` keyword controls how mapping derivatives are evaluated inside
 these paths. The default is `AutoForwardDiff()`.
@@ -126,7 +126,7 @@ cell metric arrays as its input.
 | `cell_metrics.inverse` | cell-centered inverse metric `G` and determinant `J` | cell-centered inverse metric access |
 | `face_metrics[axis].forward` | face-centered forward Jacobian and determinant | diagnostics and face metric access |
 | `face_metrics[axis].inverse` | face-centered inverse metric | diagnostics and face metric access |
-| `face_metrics[axis].conserved` | conserved face metric matrix `Ghat` | solver-facing conservative face geometry |
+| `face_metrics[axis].conserved` | `SVector` of conserved face components | solver-facing conservative face geometry |
 
 Solvers should usually consume face geometry through:
 
@@ -137,27 +137,29 @@ geom.area
 geom.normal
 ```
 
-`face_flux_geometry` reads the active row of
+`face_flux_geometry` reads the vector from
 `face_metrics(grid)[axis].conserved` and applies coordinate-system measure
 factors and outward orientation.
 
-## Generic Reconstruction Path
+## Shared Cartesian Potentials
 
-For `EndpointAverageReconstruction`, `GradientCorrectedReconstruction`, and
-`CurvatureCorrectedReconstruction`, the generic path is:
+Cartesian conserved vectors use one potential at each shared topological
+location. In 2D, reconstruct the map in both computational directions to a
+corner, `Q = I_eta(I_xi(q))`. The face vectors are
 
-1. Build mapping derivative functions from the grid mapping.
-2. Build inverse and conserved metric functions.
-3. Reconstruct those metric functions to faces with the selected face
-   reconstruction scheme.
-4. Fill `face_metrics[axis].forward`, `face_metrics[axis].inverse`, and
-   `face_metrics[axis].conserved`.
+```math
+S^\xi=(\delta_\eta Q_y,-\delta_\eta Q_x),\qquad
+S^\eta=(-\delta_\xi Q_y,\delta_\xi Q_x).
+```
 
-In 1D and 2D, the conserved face metric is essentially the reconstructed
-`J * inv(F)` form. In 3D, the conserved metric functions follow the
-Thomas-Lombard conservative form before reconstruction.
+In 3D, form an edge potential
+`A_b = (1/2) integral_edge (X cross dX)` with four-point Gauss-Legendre
+quadrature. Reconstruct that potential in its two transverse directions with
+the selected scheme. The face vector is the cyclic discrete curl
+`S^a = delta_b A_c - delta_c A_b`. Each shared potential has one value, so
+the cell divergence vanishes up to floating-point roundoff.
 
-The selector controls the reconstruction used at the face:
+The selector controls the reconstruction used at corners and edges:
 
 | Selector | Face reconstruction data |
 |---|---|
@@ -181,7 +183,7 @@ Thomas-Lombard conservative metric assembly in 3D. The intent is:
 
 - preserve the conservative algebra needed for GCL,
 - avoid finite-difference stencil error in local mapping derivatives,
-- fill solver-facing conserved face metric rows consistently.
+- fill solver-facing conserved face metric vectors consistently.
 
 The important implementation detail is that `ADThomasLombardMetric()` is not
 "compute conserved metrics at cell centers and interpolate them to faces."
@@ -191,8 +193,7 @@ Instead:
 |---|---|
 | `cell_metrics.forward` and `cell_metrics.inverse` | AD Jacobian and inverse Jacobian evaluated at cell centers. This is the ordinary mapped-cell metric path. |
 | `face_metrics[axis].forward` and `face_metrics[axis].inverse` | AD Jacobian and inverse Jacobian evaluated directly at face centers. |
-| `face_metrics[axis].conserved` | Special Thomas-Lombard face assembly from AD-evaluated metric potentials. |
-| stored conserved face matrix | Only the active row is populated: xi row on `i` faces, eta row on `j` faces, zeta row on `k` faces. |
+| `face_metrics[axis].conserved` | `SVector` from special Thomas-Lombard face assembly. |
 
 The AD Thomas-Lombard conserved path evaluates metric potentials such as
 products of coordinate derivatives and coordinates, reconstructs those potentials
@@ -256,7 +257,7 @@ Use these defaults unless a test or solver requirement says otherwise.
 |---|---|---|
 | 1D mapped or discrete grid | `CurvatureCorrectedReconstruction()` | Robust default. AD Thomas-Lombard falls back in 1D. |
 | 2D mapped or discrete grid | `CurvatureCorrectedReconstruction()` | Robust default. AD Thomas-Lombard falls back in 2D. |
-| 3D analytic `MappedGrid` on CPU | `ADThomasLombardMetric()` for metric-sensitive production tests; `CurvatureCorrectedReconstruction()` as reference/comparison | ADTL uses the analytic map and preserves Thomas-Lombard conservative assembly at faces. |
+| 3D analytic `MappedGrid` on CPU | `CurvatureCorrectedReconstruction()`; compare `ADThomasLombardMetric()` when needed | Both paths assemble conserved face vectors from shared potentials. |
 | 3D analytic `MappedGrid` on GPU | `CurvatureCorrectedReconstruction()` | The special AD Thomas-Lombard face assembly is currently CPU-specific. |
 | CAD/imported/generated node coordinates | `DiscreteGrid(...; conserved_metric_scheme=CurvatureCorrectedReconstruction())` | Imported geometry is sampled data. Conservative discrete reconstruction is the trusted path. |
 | Debugging a metric issue | Compare `EndpointAverageReconstruction()`, `GradientCorrectedReconstruction()`, and `CurvatureCorrectedReconstruction()` | Scheme differences help isolate reconstruction sensitivity. |

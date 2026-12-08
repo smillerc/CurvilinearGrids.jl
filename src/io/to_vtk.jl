@@ -13,6 +13,9 @@ export save_vtk
 @inline _gcl_component_names(::Val{1}) = ["I1"]
 @inline _gcl_component_names(::Val{2}) = ["I1", "I2"]
 @inline _gcl_component_names(::Val{3}) = ["I1", "I2", "I3"]
+@inline _vector_component_names(::Val{1}) = ["x"]
+@inline _vector_component_names(::Val{2}) = ["x", "y"]
+@inline _vector_component_names(::Val{3}) = ["x", "y", "z"]
 @inline _index_component_names(::Val{1}) = ["i"]
 @inline _index_component_names(::Val{2}) = ["i", "j"]
 @inline _index_component_names(::Val{3}) = ["i", "j", "k"]
@@ -57,6 +60,12 @@ function _write_metric_matrix_field!(
     return nothing
 end
 
+function _write_conserved_vector_field!(vtk, field_name, data, domain::CartesianIndices{N}, ::Val{N}) where {N}
+    vtk[field_name, VTKCellData(), component_names = _vector_component_names(Val(N))] =
+        ntuple(d -> getindex.(data[domain], d), Val(N))
+    return nothing
+end
+
 function _write_unified_metrics!(
         vtk,
         mesh::Union{MappedGrid{N}, DiscreteGrid{N}},
@@ -84,7 +93,7 @@ function _write_unified_metrics!(
         _write_metric_matrix_field!(
             vtk, "face_$(axis_name)_inverse", fm[axis].inverse, domain, Val(N)
         )
-        _write_metric_matrix_field!(
+        _write_conserved_vector_field!(
             vtk, "face_$(axis_name)_conserved", fm[axis].conserved, domain, Val(N)
         )
     end

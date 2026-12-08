@@ -10,7 +10,7 @@
 Unified AoS metric payload used by unified-grid metric caches.
 
 The payload stores the metric tensor and associated Jacobian determinant for
-forward, inverse, or conserved inverse metric forms.
+forward and inverse metric forms.
 
 # Fields
   - `jacobian_matrix`: Metric tensor as a static matrix.
@@ -19,18 +19,6 @@ forward, inverse, or conserved inverse metric forms.
 struct Metric{N, T, M <: StaticMatrix{N, N, T}}
     jacobian_matrix::M
     J::T
-end
-
-"""
-    ConservedMetric{N,T,M}
-
-Tensor-only metric payload used for conserved face metrics.
-
-# Fields
-  - `jacobian_matrix`: Conserved metric tensor as a static matrix.
-"""
-struct ConservedMetric{N, T, M <: StaticMatrix{N, N, T}}
-    jacobian_matrix::M
 end
 
 """
@@ -49,8 +37,6 @@ Construct a metric payload from a Jacobian matrix.
 end
 
 @inline Base.getindex(metric::Metric, i::Int, j::Int) = metric.jacobian_matrix[i, j]
-@inline Base.getindex(metric::ConservedMetric, i::Int, j::Int) =
-    metric.jacobian_matrix[i, j]
 @inline function Base.inv(metric::Metric{N, T, M}) where {N, T, M <: StaticMatrix{N, N, T}}
     jinv = inv(metric.jacobian_matrix)
     return Metric(jinv, det(jinv))
@@ -61,20 +47,13 @@ end
 end
 
 @inline function _conserved_metric_eltype(::Val{N}, ::Type{T}) where {N, T}
-    return ConservedMetric{N, T, SMatrix{N, N, T, N * N}}
+    return SVector{N, T}
 end
 
 function Base.zero(::Type{Metric{N, T, M}}) where {N, T, M <: StaticMatrix{N, N, T}}
     return Metric(zero(M), zero(T))
 end
 Base.zero(metric::Metric{N, T, M}) where {N, T, M <: StaticMatrix{N, N, T}} = zero(Metric{N, T, M})
-
-function Base.zero(::Type{ConservedMetric{N, T, M}}) where {N, T, M <: StaticMatrix{N, N, T}}
-    return ConservedMetric(zero(M))
-end
-function Base.zero(metric::ConservedMetric{N, T, M}) where {N, T, M <: StaticMatrix{N, N, T}}
-    return zero(ConservedMetric{N, T, M})
-end
 
 @inline function _as_smatrix(::Val{1}, x)
     if x isa Number
@@ -1900,7 +1879,7 @@ end
 
     forward[I] = Metric(SMatrix{1, 1, T, 1}(Tuple(F)), T(J))
     inverse[I] = Metric(SMatrix{1, 1, T, 1}(Tuple(G)), T(J))
-    conserved[I] = ConservedMetric(SMatrix{1, 1, T, 1}(Tuple(Ghat)))
+    conserved[I] = SVector{1, T}(ntuple(j -> T(Ghat[1, j]), Val(1)))
 end
 
 @kernel function _fill_face_metric_storage_2d_axis1_kernel!(
@@ -1928,7 +1907,7 @@ end
 
     forward[I] = Metric(SMatrix{2, 2, T, 4}(Tuple(F)), T(J))
     inverse[I] = Metric(SMatrix{2, 2, T, 4}(Tuple(G)), T(J))
-    conserved[I] = ConservedMetric(SMatrix{2, 2, T, 4}(Tuple(Ghat)))
+    conserved[I] = SVector{2, T}(ntuple(j -> T(Ghat[1, j]), Val(2)))
 end
 
 @kernel function _fill_face_metric_storage_2d_axis2_kernel!(
@@ -1956,7 +1935,7 @@ end
 
     forward[I] = Metric(SMatrix{2, 2, T, 4}(Tuple(F)), T(J))
     inverse[I] = Metric(SMatrix{2, 2, T, 4}(Tuple(G)), T(J))
-    conserved[I] = ConservedMetric(SMatrix{2, 2, T, 4}(Tuple(Ghat)))
+    conserved[I] = SVector{2, T}(ntuple(j -> T(Ghat[2, j]), Val(2)))
 end
 
 @kernel function _fill_face_metric_storage_3d_axis1_kernel!(
@@ -1987,7 +1966,7 @@ end
 
     forward[I] = Metric(SMatrix{3, 3, T, 9}(Tuple(F)), T(J))
     inverse[I] = Metric(SMatrix{3, 3, T, 9}(Tuple(G)), T(J))
-    conserved[I] = ConservedMetric(SMatrix{3, 3, T, 9}(Tuple(Ghat)))
+    conserved[I] = SVector{3, T}(ntuple(j -> T(Ghat[1, j]), Val(3)))
 end
 
 @kernel function _fill_face_metric_storage_3d_axis2_kernel!(
@@ -2018,7 +1997,7 @@ end
 
     forward[I] = Metric(SMatrix{3, 3, T, 9}(Tuple(F)), T(J))
     inverse[I] = Metric(SMatrix{3, 3, T, 9}(Tuple(G)), T(J))
-    conserved[I] = ConservedMetric(SMatrix{3, 3, T, 9}(Tuple(Ghat)))
+    conserved[I] = SVector{3, T}(ntuple(j -> T(Ghat[2, j]), Val(3)))
 end
 
 @kernel function _fill_face_metric_storage_3d_axis3_kernel!(
@@ -2049,7 +2028,7 @@ end
 
     forward[I] = Metric(SMatrix{3, 3, T, 9}(Tuple(F)), T(J))
     inverse[I] = Metric(SMatrix{3, 3, T, 9}(Tuple(G)), T(J))
-    conserved[I] = ConservedMetric(SMatrix{3, 3, T, 9}(Tuple(Ghat)))
+    conserved[I] = SVector{3, T}(ntuple(j -> T(Ghat[3, j]), Val(3)))
 end
 
 function _fill_cell_metric_storage!(
@@ -2225,7 +2204,7 @@ function _fill_face_metric_storage!(
             J = det(F)
             storage.forward[I] = Metric(SMatrix{N, N, T, N * N}(Tuple(F)), T(J))
             storage.inverse[I] = Metric(SMatrix{N, N, T, N * N}(Tuple(G)), T(J))
-            storage.conserved[I] = ConservedMetric(SMatrix{N, N, T, N * N}(Tuple(Ghat)))
+            storage.conserved[I] = SVector{N, T}(ntuple(j -> T(Ghat[axis, j]), Val(N)))
         end
     end
     return nothing
@@ -3196,15 +3175,9 @@ function _fill_face_metric_storage_ad_thomas_lombard_3d_cpu!(
                 ξ = ξrow[I]
                 η = ηrow[I]
                 ζ = ζrow[I]
-                face_metric_storage[1].conserved[I] = ConservedMetric(
-                    @SMatrix [ξ[1] ξ[2] ξ[3]; zeroT zeroT zeroT; zeroT zeroT zeroT]
-                )
-                face_metric_storage[2].conserved[I] = ConservedMetric(
-                    @SMatrix [zeroT zeroT zeroT; η[1] η[2] η[3]; zeroT zeroT zeroT]
-                )
-                face_metric_storage[3].conserved[I] = ConservedMetric(
-                    @SMatrix [zeroT zeroT zeroT; zeroT zeroT zeroT; ζ[1] ζ[2] ζ[3]]
-                )
+                face_metric_storage[1].conserved[I] = ξ
+                face_metric_storage[2].conserved[I] = η
+                face_metric_storage[3].conserved[I] = ζ
             end
         end
     else
@@ -3277,15 +3250,9 @@ function _fill_face_metric_storage_ad_thomas_lombard_3d_cpu!(
                     face_metric_storage[axis].inverse[I] = Metric(SMatrix{3, 3, T, 9}(Tuple(G)), T(J))
                 end
 
-                face_metric_storage[1].conserved[I] = ConservedMetric(
-                    @SMatrix [ξx[I] ξy[I] ξz[I]; zeroT zeroT zeroT; zeroT zeroT zeroT]
-                )
-                face_metric_storage[2].conserved[I] = ConservedMetric(
-                    @SMatrix [zeroT zeroT zeroT; ηx[I] ηy[I] ηz[I]; zeroT zeroT zeroT]
-                )
-                face_metric_storage[3].conserved[I] = ConservedMetric(
-                    @SMatrix [zeroT zeroT zeroT; zeroT zeroT zeroT; ζx[I] ζy[I] ζz[I]]
-                )
+                face_metric_storage[1].conserved[I] = SVector(ξx[I], ξy[I], ξz[I])
+                face_metric_storage[2].conserved[I] = SVector(ηx[I], ηy[I], ηz[I])
+                face_metric_storage[3].conserved[I] = SVector(ζx[I], ζy[I], ζz[I])
             end
         end
     end

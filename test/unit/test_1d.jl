@@ -11,7 +11,7 @@
     cell_domain = mesh.iterators.cell.domain
     @test all(cm.forward[idx].J ≈ 0.5 for idx in cell_domain)
     @test all(cm.inverse[idx][1, 1] ≈ 2.0 for idx in cell_domain)
-    @test all(fm[1].conserved[idx][1, 1] ≈ 1.0 for idx in cell_domain)
+    @test all(fm[1].conserved[idx][1] ≈ 1.0 for idx in cell_domain)
 
     @test centroid(mesh, mesh.nhalo + 1).x ≈ 0.25
     @test collect(centroids(mesh)) == collect(0.25:0.5:19.75)
@@ -32,7 +32,7 @@ end
 
     iaxis = 1
     i₊½_domain = expand(cell_domain, iaxis, -1)
-    @test all(fm[1].conserved[idx][1, 1] ≈ 1.0 for idx in i₊½_domain)
+    @test all(fm[1].conserved[idx][1] ≈ 1.0 for idx in i₊½_domain)
 
     @test mesh.node_coordinates[1] == collect(0:0.5:20)
     @test mesh.centroid_coordinates[1] == collect(0.25:0.5:19.75)

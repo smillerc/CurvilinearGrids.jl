@@ -200,8 +200,9 @@ geom.normal          # metric_vector / area in the grid's physical basis
 ```
 
 The mapped-grid contract is:
-- `geom.metric_vector` is the outward-oriented active row of
-  `face_metrics(grid)[axis].conserved[idx].jacobian_matrix`
+- `geom.metric_vector` is the outward-oriented vector from
+  `face_metrics(grid)[axis].conserved[idx]`, with coordinate-system measure
+  factors applied
 - `geom.normal` is a solver-facing physical-basis normal
 - `outward_face_normal(grid, idx, loc)` remains the embedded Cartesian surface
   normal API, which is distinct from `geom.normal`

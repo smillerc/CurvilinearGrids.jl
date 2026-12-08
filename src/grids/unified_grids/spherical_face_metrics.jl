@@ -117,10 +117,7 @@ end
         ntuple(d -> global_cell[d] - nhalo + (d == axis ? one(T) : T(0.5)), Val(N))
     )
     row = _spherical_conserved_row(maps, jacobian, t, ξ, params, axis, rule)
-    matrix = SMatrix{N, N, T, N * N}(
-        ntuple(k -> mod1(k, N) == axis ? row[cld(k, N)] : zero(T), Val(N * N))
-    )
-    return ConservedMetric(matrix)
+    return row
 end
 
 function _discrete_spherical_face_collapsed(nodes, I::CartesianIndex{N}, axis) where {N}

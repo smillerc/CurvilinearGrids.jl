@@ -276,6 +276,7 @@ function Adapt.adapt_structure(to, grid::DiscreteGrid{N, T, CS, BT, IP}) where {
         typeof(grid.iterators),
         typeof(grid.state),
         typeof(metric_caches),
+        typeof(grid.conserved_metric_scheme),
     }(
         node_coordinates,
         centroid_coordinates,
@@ -290,5 +291,6 @@ function Adapt.adapt_structure(to, grid::DiscreteGrid{N, T, CS, BT, IP}) where {
         grid.interpolants,
         grid.state,
         metric_caches,
+        grid.conserved_metric_scheme,
     )
 end

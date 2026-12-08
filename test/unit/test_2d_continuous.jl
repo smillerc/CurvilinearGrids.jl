@@ -165,14 +165,8 @@ end
     j₊½_domain = expand(domain, jaxis, -1)
     fm = face_metrics(mesh)
 
-    @test all([m[1, 1] for m in fm[1].conserved[i₊½_domain]] .≈ 0.025)
-    @test all([m[1, 1] for m in fm[2].conserved[j₊½_domain]] .≈ 0.025)
-    @test all([m[1, 2] for m in fm[1].conserved[i₊½_domain]] .≈ 0.0)
-    @test all([m[1, 2] for m in fm[2].conserved[j₊½_domain]] .≈ 0.0)
-    @test all([m[2, 1] for m in fm[1].conserved[i₊½_domain]] .≈ 0.0)
-    @test all([m[2, 1] for m in fm[2].conserved[j₊½_domain]] .≈ 0.0)
-    @test all([m[2, 2] for m in fm[1].conserved[i₊½_domain]] .≈ 0.05)
-    @test all([m[2, 2] for m in fm[2].conserved[j₊½_domain]] .≈ 0.05)
+    @test all(m ≈ SVector(0.025, 0.0) for m in fm[1].conserved[i₊½_domain])
+    @test all(m ≈ SVector(0.0, 0.05) for m in fm[2].conserved[j₊½_domain])
 end
 
 @testset "MappedGrid2D vs DiscreteGrid2D" begin

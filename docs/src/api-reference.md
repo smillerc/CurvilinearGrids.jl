@@ -13,7 +13,6 @@ OrthogonalGrid
 
 AbstractUnifiedGrid
 Metric
-ConservedMetric
 FaceFluxGeometry
 ```
 

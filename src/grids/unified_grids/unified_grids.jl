@@ -119,6 +119,7 @@ end
 end
 
 include("metrics.jl")
+include("cartesian_face_metrics.jl")
 include("spherical_face_metrics.jl")
 include("axisymmetric_face_metrics.jl")
 include("mapped_grid.jl")

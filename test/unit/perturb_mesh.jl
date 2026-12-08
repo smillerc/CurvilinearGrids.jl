@@ -55,5 +55,5 @@ end
     I₁, I₂ = CurvilinearGrids.GridTypes.gcl(face_metrics(mesh), domain)
     gcl_identities = (all(abs.(I₁[domain]) .< eps()), all(abs.(I₂[domain]) .< eps()))
     max_vals = (maximum(abs, I₁[domain]), maximum(abs, I₂[domain]))
-    @test_broken all(gcl_identities)
+    @test all(gcl_identities)
 end

@@ -170,9 +170,9 @@ end
     )
 
     I = first(g_curvature.iterators.cell.domain)
-    c_curvature = face_metrics(g_curvature)[1].conserved[I].jacobian_matrix
-    c_gradient = face_metrics(g_gradient)[1].conserved[I].jacobian_matrix
-    c_average = face_metrics(g_average)[1].conserved[I].jacobian_matrix
+    c_curvature = face_metrics(g_curvature)[1].conserved[I]
+    c_gradient = face_metrics(g_gradient)[1].conserved[I]
+    c_average = face_metrics(g_average)[1].conserved[I]
     @test c_curvature != c_gradient
     @test c_curvature != c_average
 
@@ -188,7 +188,7 @@ end
         interpolation = :linear,
     )
 
-    @test face_metrics(d_gradient)[1].conserved[I] isa ConservedMetric{2, Float64}
+    @test face_metrics(d_gradient)[1].conserved[I] isa SVector{2, Float64}
     @test_throws TypeError MappedGrid(
         xmap, ymap, (;), (8, 8), 5; cache_mode = :eager, conserved_metric_scheme = :not_a_scheme
     )
@@ -220,8 +220,8 @@ end
         )
     end
     I1 = first(g1_ad.iterators.cell.domain)
-    @test face_metrics(g1_ad)[1].conserved[I1].jacobian_matrix ==
-        face_metrics(g1_ref)[1].conserved[I1].jacobian_matrix
+    @test face_metrics(g1_ad)[1].conserved[I1] ==
+        face_metrics(g1_ref)[1].conserved[I1]
 
     xmap2(t, ξ, η, p) = ξ + 0.1 * sin(0.2 * ξ) * cos(0.3 * η)
     ymap2(t, ξ, η, p) = η + 0.08 * cos(0.3 * ξ) * sin(0.2 * η)
@@ -246,10 +246,10 @@ end
         )
     end
     I2 = first(g2_ad.iterators.cell.domain)
-    @test face_metrics(g2_ad)[1].conserved[I2].jacobian_matrix ==
-        face_metrics(g2_ref)[1].conserved[I2].jacobian_matrix
-    @test face_metrics(g2_ad)[2].conserved[I2].jacobian_matrix ==
-        face_metrics(g2_ref)[2].conserved[I2].jacobian_matrix
+    @test face_metrics(g2_ad)[1].conserved[I2] ==
+        face_metrics(g2_ref)[1].conserved[I2]
+    @test face_metrics(g2_ad)[2].conserved[I2] ==
+        face_metrics(g2_ref)[2].conserved[I2]
 
     xnodes = collect(range(0.0, 1.0; length = 12))
     d1_ad = @test_logs (:warn, warn_pattern) begin
@@ -258,7 +258,7 @@ end
         )
     end
     @test face_metrics(d1_ad)[1].conserved[first(d1_ad.iterators.cell.domain)] isa
-        ConservedMetric{1, Float64}
+        SVector{1, Float64}
 end
 
 @testset "MappedGrid and independent cache refresh" begin
@@ -481,7 +481,11 @@ end
         local_values = Array(getproperty(localized_face[axis], kind))
         reference_values = Array(getproperty(reference_face[axis], kind)[cell_ranges...])
         @test all(
-            isapprox(a.jacobian_matrix, b.jacobian_matrix; rtol = 1.0e-12, atol = 1.0e-12) for
+            isapprox(
+                kind === :conserved ? a : a.jacobian_matrix,
+                kind === :conserved ? b : b.jacobian_matrix;
+                rtol = 1.0e-12, atol = 1.0e-12
+            ) for
                 (a, b) in zip(local_values, reference_values)
         )
     end
@@ -519,9 +523,8 @@ end
     # face_metrics[edge_dim].{forward,inverse,conserved}[grid_index]
     i_face_metric = fm[1].conserved[I]
 
-    @test i_face_metric isa ConservedMetric{2, Float64}
-    @test isfinite(i_face_metric.jacobian_matrix[1, 1])
-    @test isfinite(i_face_metric.jacobian_matrix[2, 2])
+    @test i_face_metric isa SVector{2, Float64}
+    @test all(isfinite, i_face_metric)
 end
 
 @testset "OrthogonalGrid trait behavior" begin

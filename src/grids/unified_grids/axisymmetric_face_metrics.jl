@@ -41,9 +41,7 @@ end
     else
         row = (axis == 1 ? one(T) : -one(T)) * row / abs(radius)
     end
-    matrix = axis == 1 ? SMatrix{2, 2, T, 4}(row[1], zero(T), row[2], zero(T)) :
-        SMatrix{2, 2, T, 4}(zero(T), row[1], zero(T), row[2])
-    return ConservedMetric(matrix)
+    return row
 end
 
 @kernel function _fill_axisymmetric_face_rows_kernel!(

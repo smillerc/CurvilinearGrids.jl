@@ -46,7 +46,7 @@ export AbstractUnifiedGrid
 export MappedGrid, DiscreteGrid, OrthogonalGrid, OrthogonalMapping
 export orthogonal_geometry, OrthogonalGeometry, GeneralGeometry
 export local_grid
-export Metric, ConservedMetric
+export Metric
 
 export CoordinateSystemTrait
 export CartesianCS, CylindricalCS, SphericalCS, AxisymmetricCS

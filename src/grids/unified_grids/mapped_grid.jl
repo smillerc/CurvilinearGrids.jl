@@ -218,6 +218,7 @@ function _recompute_mapped_face_metrics!(
         T,
         grid.backend,
     )
+    _fill_cartesian_conserved_faces!(face_storage, grid, t, params, Val(N), T)
     _fill_spherical_conserved_faces!(face_storage, grid, t, params, Val(N), T)
     _fill_axisymmetric_conserved_faces!(face_storage, grid, t, params, Val(N), T)
 
@@ -403,7 +404,7 @@ function local_grid(
         coordinate_system = coordinate_system(grid),
         basis = basis_trait(grid),
         cache_mode = cache_mode,
-        conserved_metric_scheme = CurvatureCorrectedReconstruction(),
+        conserved_metric_scheme = grid.conserved_metric_scheme,
         metric_functions_cache = grid.metric_functions_cache,
     )
 end

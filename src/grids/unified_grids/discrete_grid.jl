@@ -28,7 +28,7 @@ node/centroid/face coordinates and independent cell/face metric caches.
   - `metric_caches`: Independent cell and face metric caches.
 """
 struct DiscreteGrid{
-        N, T, CS <: CoordinateSystemTrait, BT <: BasisTrait, IP, NC, CC, FC, MF, MFC, B, DB, I, S, MC,
+        N, T, CS <: CoordinateSystemTrait, BT <: BasisTrait, IP, NC, CC, FC, MF, MFC, B, DB, I, S, MC, CMS,
     } <: AbstractMappedOrDiscreteGrid
     node_coordinates::NC
     centroid_coordinates::CC
@@ -43,6 +43,7 @@ struct DiscreteGrid{
     interpolants::IP
     state::S
     metric_caches::MC
+    conserved_metric_scheme::CMS
 end
 
 function Base.show(io::IO, grid_type::Type{<:DiscreteGrid{N, T}}) where {N, T}
@@ -248,6 +249,7 @@ function _recompute_discrete_face_metrics!(
         T,
         grid.backend,
     )
+    _fill_cartesian_conserved_faces!(face_storage, grid, t, params, Val(N), T)
     _fill_spherical_conserved_faces!(face_storage, grid, t, params, Val(N), T)
     _fill_axisymmetric_conserved_faces!(face_storage, grid, t, params, Val(N), T)
 
@@ -347,6 +349,7 @@ function _new_discrete_grid(
         typeof(components.iterators),
         typeof(state),
         typeof(caches),
+        typeof(conserved_metric_scheme),
     }(
         components.node_coordinates,
         components.centroid_coordinates,
@@ -361,6 +364,7 @@ function _new_discrete_grid(
         interpolants,
         state,
         caches,
+        conserved_metric_scheme,
     )
 
     _compute_discrete_node_coordinates!(grid, t, params)

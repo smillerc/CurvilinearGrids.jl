@@ -52,14 +52,8 @@ function assert_rectilinear_metrics_2d(mesh, domain, Δx, Δy)
     @test all(fm[1].inverse[idx][2, 2] ≈ ηy for idx in i₊½_domain)
     @test all(fm[2].inverse[idx][2, 2] ≈ ηy for idx in j₊½_domain)
 
-    @test all(fm[1].conserved[idx][1, 1] ≈ ξ̂x for idx in i₊½_domain)
-    @test all(fm[2].conserved[idx][1, 1] ≈ ξ̂x for idx in j₊½_domain)
-    @test all(fm[1].conserved[idx][1, 2] ≈ 0.0 for idx in i₊½_domain)
-    @test all(fm[2].conserved[idx][1, 2] ≈ 0.0 for idx in j₊½_domain)
-    @test all(fm[1].conserved[idx][2, 1] ≈ 0.0 for idx in i₊½_domain)
-    @test all(fm[2].conserved[idx][2, 1] ≈ 0.0 for idx in j₊½_domain)
-    @test all(fm[1].conserved[idx][2, 2] ≈ η̂y for idx in i₊½_domain)
-    return @test all(fm[2].conserved[idx][2, 2] ≈ η̂y for idx in j₊½_domain)
+    @test all(fm[1].conserved[idx] ≈ SVector(ξ̂x, 0.0) for idx in i₊½_domain)
+    return @test all(fm[2].conserved[idx] ≈ SVector(0.0, η̂y) for idx in j₊½_domain)
 end
 
 @testset "2D Uniform Mesh" begin

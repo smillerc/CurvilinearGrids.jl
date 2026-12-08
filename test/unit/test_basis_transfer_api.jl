@@ -144,13 +144,13 @@ end
 
     geom_hi = face_flux_geometry(cart2, I2, :ihi)
     geom_lo = face_flux_geometry(cart2, I2, :ilo)
-    Ghi = face_metrics(cart2)[1].conserved[I2...].jacobian_matrix
-    Glo = face_metrics(cart2)[1].conserved[I2[1] - 1, I2[2]].jacobian_matrix
+    Ghi = face_metrics(cart2)[1].conserved[I2...]
+    Glo = face_metrics(cart2)[1].conserved[I2[1] - 1, I2[2]]
     @test geom_hi.coordinate ≈ face_coordinate(cart2, I2, :ihi) atol = 1.0e-12
-    @test geom_hi.metric_vector ≈ (@SVector [Ghi[1, 1], Ghi[1, 2]]) atol = 1.0e-12
+    @test geom_hi.metric_vector ≈ Ghi atol = 1.0e-12
     @test geom_hi.area ≈ norm(geom_hi.metric_vector) atol = 1.0e-12
     @test geom_hi.normal * geom_hi.area ≈ geom_hi.metric_vector atol = 1.0e-12
-    @test geom_lo.metric_vector ≈ (-@SVector [Glo[1, 1], Glo[1, 2]]) atol = 1.0e-12
+    @test geom_lo.metric_vector ≈ -Glo atol = 1.0e-12
 
     params1 = (; ni = 8, r0 = 0.6, r1 = 1.4)
     rmap1(t, ξ, p) = p.r0 + ((ξ - 1) / p.ni) * (p.r1 - p.r0)
@@ -165,9 +165,9 @@ end
     )
     I1 = (cyl1.nhalo + 3,)
     q1 = face_coordinate(cyl1, I1, :ihi)
-    G1 = face_metrics(cyl1)[1].conserved[I1...].jacobian_matrix
+    G1 = face_metrics(cyl1)[1].conserved[I1...]
     geom1 = face_flux_geometry(cyl1, I1, :ihi)
-    @test geom1.metric_vector ≈ (@SVector [2π * abs(q1[1]) * G1[1, 1]]) atol = 1.0e-12
+    @test geom1.metric_vector ≈ 2π * abs(q1[1]) * G1 atol = 1.0e-12
 
     axisym_params = merge(params2, (; x0 = 0.5, x1 = 2.3))
     axisym2 = MappedGrid(
