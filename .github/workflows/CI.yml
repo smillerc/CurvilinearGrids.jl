@@ -71,5 +71,7 @@ jobs:
             exit 1
           fi
           commit=$(git rev-parse --verify 'HEAD^{commit}')
+          printf -v body '@JuliaRegistrator register\n\nRelease notes:\n\nRefer to the [changelog](%s/%s/blob/%s/CHANGELOG.md).' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$commit"
           gh api --method POST "repos/$GITHUB_REPOSITORY/commits/$commit/comments" \
-            -f 'body=@JuliaRegistrator register' --silent
+            -f "body=$body" --silent
